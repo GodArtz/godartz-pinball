@@ -1,0 +1,18 @@
+#nav24{position:fixed;top:3px;left:6px;z-index:500}
+#nav24 button,#hub24 button,#hub24 input{color:#f4f5ff;background:#212c52;border:1px solid #657aba;border-radius:8px;padding:8px 12px;min-height:34px;font:bold 14px 'Segoe UI';cursor:pointer}
+#hub24{background:linear-gradient(145deg,#19254c,#0c1027);border:2px solid #576ea1;border-radius:14px;width:min(620px,93vw);color:#e8eeff;max-height:89vh;padding:20px;font:16px/1.5 'Segoe UI';overflow:auto;box-sizing:border-box}
+#hub24::backdrop{background:#020519cc}
+#hub24 .tabs24,.person24,.medal24,.display24{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+#hub24 h2,#hub24 h3,#hub24 b,#nav24 button{color:#84fff4}
+#hub24 .chosen24,#hub24 button:hover{background:#276a7b;border-color:#7ff6ee}
+#hub24 input,#hub24 progress{width:100%;box-sizing:border-box;margin:10px 0;accent-color:#7ff6ee}
+#hub24 input{background:#0b1126;cursor:text}
+#hub24 canvas{position:static;width:auto;height:auto;max-width:100%;filter:none}
+#hub24 .display24>canvas{width:55%}
+#hub24 .display24>div{width:40%}
+#hub24 .display24 canvas{display:block;margin:8px auto}
+#hub24 .display24 div canvas:first-of-type{border-radius:50%}
+#hub24 .log24{height:32vh;overflow:auto;overflow-wrap:anywhere;padding:10px;background:#070e21}
+#hub24 .person24 b{flex:1}
+#chat20[data-play]{z-index:120!important;position:fixed!important;bottom:8px!important;top:auto!important;right:10px!important}
+@media(max-width:950px){#nav24{top:auto;bottom:5px}#hub24{padding:10px}}
