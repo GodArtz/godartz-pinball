@@ -41,7 +41,7 @@ if(['save21','chart21'].includes(q.action))return chart(q)
  if(r.pass!==String(q.pass||''))fail('password')
  if(r.rules||r.users.size>=r.limit)fail('full')
  if(all(r).some(m=>m.name.toLowerCase()===name.toLowerCase()))fail('duplicate')
- p={name,icon:q.icon,uid:q.uid,id:token().slice(0,9),key:token(),score:0,hp:100,wins:0,events:[]}
+ p={name,founder:q.founder,tag:q.tag,banner:q.banner,icon:q.icon,uid:q.uid,id:token().slice(0,9),key:token(),score:0,hp:100,wins:0,events:[]}
  r.users.set(p.key,p);r.host??=p.key
  }
  if(!r||!p||p.uid!==q.uid)fail('gone')
@@ -57,7 +57,7 @@ if(['save21','chart21'].includes(q.action))return chart(q)
  if(q.action==='start'&&!r.rules){
  if(p.key!==r.host||members.length<(r.cup?3:2))fail('wait')
  let a=q.setup
- if(!Array.isArray(a)||a.length!==7||!a.every(Number.isInteger)||![0,1,3].includes(a[0])||![0,1,2].includes(a[1])||![1,3,5,10].includes(a[2])||a.slice(3,5).some(v=>v<1||v>50)||a[5]<1||a[5]>10||a[6]<0||a[6]>3)fail('rules')
+ if(!Array.isArray(a)||![7,8].includes(a.length)||a.length===8&&(a[7]<0||a[7]>7)||!a.every(Number.isInteger)||![0,1,3].includes(a[0])||![0,1,2].includes(a[1])||![1,3,5,10].includes(a[2])||a.slice(3,5).some(v=>v<1||v>300)||a[5]<1||a[5]>10||a[6]<0||a[6]>3)fail('rules')
  r.rules=a;r.queue=members.map(m=>m.id);round(r,n)
  }
  if(r.end&&q.action==='again'){
@@ -81,7 +81,7 @@ if(['save21','chart21'].includes(q.action))return chart(q)
  if(typeof q.pic==='string'&&q.pic.length<33000&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(q.pic))p.pic=q.pic
  if(!mode&&q.lost)p.out=true
  if(mode===2&&q.drain&&n-(p.drain||0)>1400){p.hp=Math.max(0,p.hp-12);p.drain=n;p.out=!p.hp}
- if(!p.out&&Number.isInteger(q.attack)&&q.attack>=1&&q.attack<=14&&n-p.sent>=2000&&(r.rules[0]===1||![1,5,10,12,14].includes(q.attack))){
+ if(q.mission===true&&!p.out&&Number.isInteger(q.attack)&&q.attack>=1&&q.attack<=14&&n-p.sent>=2000&&(r.rules[0]===1||![1,5,10,12,14].includes(q.attack))){
  let targets=alive(r).filter(m=>m!==p);let t=targets[0]
  if(targets.length>1)t=targets[Math.floor(Math.random()*targets.length)]
  if(t){
@@ -94,5 +94,5 @@ if(['save21','chart21'].includes(q.action))return chart(q)
  if(!r.pause&&(alive(r).length<=1||(mode===1&&n>=r.start+r.rules[2]*60000+650)))conclude(r,n)
  }
  let watch=live(r).find(m=>m.id===q.watch&&m!==p)||live(r).find(m=>m!==p)
- return {...summary(r),chat:r.chat.filter(a=>a[0]>(q.since|0)),invite,key:p.key,self:p.id,setup:r.rules,turn:r.turn,delay:r.start?(r.pause||n)-r.start:0,finished:!!r.end,winner:r.winner,history:r.history,active:r.active,ask:!!r.ask,frozen:!!r.pause,back:r.back?Math.max(0,r.back-n):0,events:p.events.splice(0),watch:watch?.id,pic:q.hide?'':watch?.pic,members:members.map(m=>({id:m.id,icon:m.icon,uid:m.uid,name:m.name,host:m.key===r.host,score:m.score,hp:m.hp,lost:!!m.out,again:m.again,yes:m.yes,resume:m.resume,total:m.total||0,wins:m.wins}))}
+ return {...summary(r),chat:r.chat.filter(a=>a[0]>(q.since|0)),invite,key:p.key,self:p.id,setup:r.rules,turn:r.turn,delay:r.start?(r.pause||n)-r.start:0,finished:!!r.end,winner:r.winner,history:r.history,active:r.active,ask:!!r.ask,frozen:!!r.pause,back:r.back?Math.max(0,r.back-n):0,events:p.events.splice(0),watch:watch?.id,pic:q.hide?'':watch?.pic,members:members.map(m=>({id:m.id,founder:m.founder,tag:m.tag,banner:m.banner,icon:m.icon,uid:m.uid,name:m.name,host:m.key===r.host,score:m.score,hp:m.hp,lost:!!m.out,again:m.again,yes:m.yes,resume:m.resume,total:m.total||0,wins:m.wins}))}
 }

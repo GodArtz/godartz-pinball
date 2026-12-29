@@ -1,4 +1,4 @@
-# GodArtz Pinball • Arcade 2.4
+# GodArtz Pinball • Arcade 2.5
 
 Pinball para navegador com mesa em WebAssembly, HUD Cockpit, modo solo, bot, dupla local e salas de até dez pessoas. Projeto independente de GodArtz.
 
@@ -10,7 +10,7 @@ Use Z e / para as palhetas, espaço para lançar, H para o Cockpit e Esc ou P pa
 
 ## Carreira
 
-O placar geral soma resultados concluídos. Cada modalidade registra a maior pontuação individual. A patente N exige 250.000 × (N − 1)² pontos. A primeira coleção chega com um milhão de pontos e a patente 51 exige 625 milhões. A prévia das coleções sempre fica disponível.
+O placar geral mostra a melhor partida de cada perfil. A carreira soma os resultados únicos. Cada modalidade registra a maior pontuação individual. A patente N exige 250.000 × (N − 1)² pontos. A primeira coleção chega com um milhão de pontos e a patente 51 exige 625 milhões. A prévia das coleções sempre fica disponível.
 
 | Nível | Mesa | Bola | Rastro |
 |---|---|---|---|
@@ -52,3 +52,16 @@ Nome, ícone, resultados e presença são visíveis aos outros jogadores. Mensag
 - Interface, adaptações, progressão e modos adicionais do projeto GodArtz. Referências de skins fornecidas pelo autor a partir do Gemini e layout Cockpit baseado na referência do Claude. Orbitron e Exo 2 via Google Fonts.
 
 Os blocos 0 e 1 contêm o carregador e o motor pré-compilado. Os blocos 2 a 7 contêm dados e áudio. Os blocos 12 e 14 contêm arte. A interface base e a tradução são mantidas em game.js, ui.html e lang.bin. As extensões 2.4 ficam em profile.js, profile.css, loader.js, build.cjs, server.js e rooms.js. O build usa o módulo compilado e não recompila o C++.
+
+
+## Arcade 2.5
+
+Rode `node build.cjs` e `node test25.mjs` com Node 24+. O segundo comando testa uma migração em memória. Nunca apague um banco anterior. Aplique 0002.sql uma vez após 0001.sql. A atualização conserva os jogadores e resultados. O placar consulta o servidor a cada três segundos. Pontuações são reportadas pelo cliente, sem garantia contra adulteração.
+
+No perfil, escolha uma foto, um estilo de nome e um banner. Os dez conjuntos de presente são concedidos pelo dono em Amigos. Os códigos são verificados no servidor. Quem hospedar uma cópia deve substituir os hashes de coupons.json por hashes SHA-256 de códigos próprios, mantendo os valores de 1 a 10 para coleções, 11 para todas e 12 para o primeiro resgate da conta de dono. Não publique os códigos.
+
+O login por chave funciona sem provedor externo. Para login social, registre o retorno HTTPS /auth/<provedor>/callback e configure no servidor as variáveis <provedor>_ID e <provedor>_SECRET. Identificadores em minúsculas são google, github, discord, facebook e x. O fluxo usa D1 batch e precisa de teste com cada provedor habilitado.
+
+O modo Luigi está em Solo > Personalizado. A cada 50 unidades nos seletores de bolas e vidas, uma unidade de jogo é concedida, com mínimo de uma e máximo de dez. O orçamento é de 1250. O motor mantém limites de segurança de velocidade. Digite saidai para soltar bolas em jogo.
+
+A compilação web usa os blocos prontos. physics25.py documenta as mudanças aplicadas à árvore de desenvolvimento v22 com Emscripten no Windows, que não é necessária para executar a versão web.

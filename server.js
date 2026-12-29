@@ -7,7 +7,7 @@ function game(q,row){
  let result=api(q)
  return [result,rooms.values().next().value]
 }
-async function handle(req,db,headers){
+async function handle(req,db,headers,env){
  const q=await req.json(),act=q.action,now=Date.now(),stmt=(s,...a)=>db.prepare(s).bind(...a),first=(...a)=>stmt(...a).first(),run=(...a)=>stmt(...a).run(),rows=async(...a)=>(await stmt(...a).all()).results
  const ticket=await hash(req.headers.get('cookie')?.match(/(?:^|; *)pilot24=([a-f0-9]{64})/)?.[1]||'')
  let user=await first('SELECT p.* FROM pilots p JOIN tickets t ON t.uid=p.id WHERE t.key=? AND t.expires>?',ticket,now)
@@ -27,6 +27,7 @@ async function handle(req,db,headers){
  }
  if(!user)fail('Sessão expirada. Atualize a página.')
  let uid=user.id,other=String(q.other||''),name=user.name
+ //ACCOUNT
  q.uid=uid;q.name=name;if(act!=='profile')q.icon=user.icon
  if(act==='me'||act==='profile'){
  let code
@@ -36,8 +37,8 @@ async function handle(req,db,headers){
  await run('UPDATE pilots SET name=?,icon=?,secret=coalesce(secret,?) WHERE id=?',name,Math.abs(q.icon|0)%12,code?await hash(code):null,uid)
  user=await first('SELECT * FROM pilots WHERE id=?',uid)
  }
- const a=await first('SELECT coalesce(sum(score),0) total,count(*) games,coalesce(max(score),0) best FROM matches WHERE uid=?',uid)
- return {...a,id:uid,name,icon:user.icon,account:!!user.secret,code,prefs:user.prefs}
+ const a=await stats25(uid)
+ return {...a,...look25(user),providers:available(env),id:uid,name,icon:user.icon,account:!!user.secret,code,prefs:user.prefs}
  }
  if(act==='preferences'){if(q.owner!==uid)fail('Sessão alterada')
  if(typeof q.settings!=='string'||q.settings.length>16000)fail('Tamanho')
@@ -49,14 +50,14 @@ async function handle(req,db,headers){
  }
  if(act==='bye')return {}
  if(act==='award'||act==='save21'){if(q.owner!==uid)fail('Sessão alterada')
- if(!Number.isSafeInteger(q.score)||q.score<0||q.score>99999999999||!/^([0-3]-[0-3]-[012]-(0|1|3|5|10)|cup)$/.test(q.mode)||!/^[a-f0-9-]{36}$/.test(q.match||''))fail('Resultado inválido')
- await run('INSERT OR IGNORE INTO matches VALUES(?,?,?,?,?)',uid+q.match,uid,q.mode,q.score,now)
- return first('SELECT sum(score) total FROM matches WHERE uid=?',uid)
+ if(!Number.isSafeInteger(q.score)||q.score<0||q.score>99999999999||!/^([0-3]-[0-3]-[012]-(0|1|3|5|10)|cup|luigi)$/.test(q.mode)||!/^[a-f0-9-]{36}$/.test(q.match||''))fail('Resultado inválido')
+ let result=await run('INSERT OR IGNORE INTO matches(id,uid,mode,score,ts,detail,quit,missions,hits) VALUES(?,?,?,?,?,?,?,?,?)',uid+q.match,uid,q.mode,q.score,now,String(q.detail||'').slice(0,160),+!!q.quit,Math.max(0,q.missions|0),Math.max(0,q.hits|0))
+ return {...await stats25(uid),added:!!result.meta.changes}
  }
  if(act==='chart21'){
  let global=q.mode==='all'
- let data=await rows('SELECT p.name,'+(global?'sum(m.score)':'max(m.score)')+' score,m.mode,p.id FROM matches m JOIN pilots p ON p.id=m.uid WHERE (? OR m.mode=?) GROUP BY p.id ORDER BY score DESC,p.id LIMIT 100',+global,String(q.mode))
- return {rows:data.map(x=>[x.name,x.score,x.mode])}
+ let data=await rows('SELECT p.name,max(m.score) score,m.mode,m.detail,m.quit,p.id,p.founder,p.tag,p.banner,(SELECT sum(score) FROM matches WHERE uid=p.id) career FROM matches m JOIN pilots p ON p.id=m.uid WHERE (? OR m.mode=?) GROUP BY p.id ORDER BY score DESC,p.id LIMIT 100',+global,String(q.mode))
+ return {rows:data.map(x=>[x.name,x.score,x.mode,x.detail,x.quit,x.founder,x.tag,x.banner,x.career])}
  }
  if(act==='social'||act==='message'||act==='friend'){
  let friend=async (a,b)=> (await first('SELECT status FROM links WHERE owner=? AND target=?',a,b))?.status
@@ -80,8 +81,8 @@ async function handle(req,db,headers){
  await run('DELETE FROM messages WHERE ch=? AND id NOT IN (SELECT id FROM messages WHERE ch=? ORDER BY id DESC LIMIT 60)',ch,ch)
  return {}
  }
- let users=await rows("SELECT p.id,p.name,p.icon,p.seen,p.playing,a.status mine,b.status theirs FROM pilots p LEFT JOIN links a ON a.owner=? AND a.target=p.id LEFT JOIN links b ON b.owner=p.id AND b.target=? WHERE p.id!=? AND (p.seen>? OR a.status IS NOT NULL OR b.status IS NOT NULL) AND coalesce(b.status,'')!='blocked' ORDER BY a.status DESC,b.status DESC,p.seen DESC LIMIT 100",uid,uid,uid,now-20000)
- let messages=await rows("SELECT p.name,p.icon,m.body FROM messages m JOIN pilots p ON p.id=m.uid WHERE m.ch=? AND NOT EXISTS(SELECT 1 FROM links WHERE owner=? AND target=p.id AND status='blocked') ORDER BY m.id DESC LIMIT 50",ch,uid)
+ let users=await rows("SELECT p.id,p.name,p.icon,p.founder,p.tag,p.banner,p.gifts,p.portrait,(SELECT coalesce(sum(score),0) FROM matches WHERE uid=p.id) total,p.seen,p.playing,a.status mine,b.status theirs FROM pilots p LEFT JOIN links a ON a.owner=? AND a.target=p.id LEFT JOIN links b ON b.owner=p.id AND b.target=? WHERE p.id!=? AND (p.seen>? OR a.status IS NOT NULL OR b.status IS NOT NULL) AND coalesce(b.status,'')!='blocked' ORDER BY a.status DESC,b.status DESC,p.seen DESC LIMIT 100",uid,uid,uid,now-20000)
+ let messages=await rows("SELECT p.name,p.icon,m.body,p.founder,p.tag,p.banner FROM messages m JOIN pilots p ON p.id=m.uid WHERE m.ch=? AND NOT EXISTS(SELECT 1 FROM links WHERE owner=? AND target=p.id AND status='blocked') ORDER BY m.id DESC LIMIT 50",ch,uid)
  return {users,messages:messages.reverse(),now}
  }
  if(act==='list')return (await rows('SELECT summary FROM rooms WHERE ts>? ORDER BY ts DESC LIMIT 60',now-35000)).map(r=>JSON.parse(r.summary))
@@ -100,9 +101,10 @@ async function handle(req,db,headers){
 }
 export default {async fetch(req,env){
  let path=new URL(req.url).pathname
+ if(path.startsWith('/auth/')&&req.method==='GET')return oauth25(req,env).catch(()=>new Response('Falha no login. Volte ao jogo e tente novamente.',{status:400}))
  if(path==='/'&&req.method==='GET')return new Response(Uint8Array.from(atob(GAME),x=>x.charCodeAt(0)),{headers:{'Content-Type':'text/html; charset=windows-1252','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'}})
  if(path!=='/api'||req.method!=='POST'||req.headers.get('content-type')!=='application/json'||Number(req.headers.get('content-length'))>42000||req.headers.get('sec-fetch-site')==='cross-site')return new Response('Invalid',{status:403})
  let headers={'Cache-Control':'no-store'}
- try{return Response.json(await handle(req,env.DB,headers),{headers})}catch(e){return Response.json({error:/SQL|D1|undefined/i.test(e.message)?'Servidor indisponível':e.message.slice(0,80)},{headers})}
+ try{return Response.json(await handle(req,env.DB,headers,env),{headers})}catch(e){return Response.json({error:/SQL|D1|undefined/i.test(e.message)?'Servidor indisponível':e.message.slice(0,80)},{headers})}
 }}
 

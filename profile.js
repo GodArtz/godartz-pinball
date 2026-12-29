@@ -31,7 +31,7 @@ function preview24(n){
  let p=$('body24'),add=el18
  let row=add(p,'div');row.className='tabs24'
  for(let [l] of drops24){let b=add(row,'button',(level24()<l?'🔒 ':'')+l,()=>preview24(l));b.classList.toggle('chosen24',n===l)}
- let [l,t,b,r]=drops24.find(v=>v[0]===n)
+ let [l,t,b,r]=drops24.find(v=>v[0]===n);p.classList.toggle('locked25',!open25(l))
  add(p,'h3',(level24()<l?'Desbloqueio no nível ':'Liberado · nível ')+l+' · '+((l-1)**2*250000).toLocaleString()+' pts')
  let view=add(p,'div');view.className='display24'
  let plate=add(view,'canvas');plate.width=365;plate.height=416
@@ -44,7 +44,7 @@ function preview24(n){
  ball.getContext('2d').drawImage(art21[1],[157,414,672,930,1187][(b-1)%5]-89,(b>5?552:246)-89,178,178,0,0,144,144)
  add(info,'p',ballNames21[b]);let trail=add(info,'canvas');trail.width=180;trail.height=48
  path21(trail.getContext('2d'),Array.from({length:23},(_,i)=>[10+i*7,24+Math.sin(i*.24)*11]),r,1)
- add(info,'p',tracks21[r]);if(l<=level24())add(info,'button','Equipar conjunto',()=>{ids24.forEach((id,i)=>$(id).value=[t,b,r][i]);apply20();d.close()})
+ add(info,'p',tracks21[r]);if([t,b,r].every((x,i)=>+$(ids24[i]).value===x))add(info,'b',T20('✓ Equipado','✓ Equipped'));else if(l<=level24())add(info,'button','Equipar conjunto',()=>{ids24.forEach((id,i)=>$(id).value=[t,b,r][i]);apply20();d.close()})
 }
 function hub24(){
  let add=el18,button=(p,s,f)=>add(p,'button',s,f),bar=add(document.body,'div');bar.id='nav24'
@@ -52,7 +52,7 @@ function hub24(){
  let p=add(d,'div');p.id='body24'
  let error=e=>{let v=add(p,'p',e.message);v.style.color='#ffada3'}
  let busy=false
- function open(){if(!d.open)d.showModal();p.replaceChildren();refresh24=()=>{};chatTarget24=''}
+ function open(){p.classList.remove('locked25');if(!d.open)d.showModal();p.replaceChildren();refresh24=()=>{};chatTarget24=''}
  function profile(){
  open();let head=add(p,'h2',icons24[me24.icon]+'  '+me24.name+' · '+(me24.account?'Conta':'Convidado'))
  let status=add(p,'div');status.className='medal24';add(status,'strong',medal21(status,me24.total))
@@ -117,7 +117,7 @@ function hub24(){
  locks24()
 }
 function hubInit24(){
- const extra=['multi18','special18','preset18','sharp','fxLevel','musicLevel','max18','rate16','power16','gravity16','clock16','ammo16','level16','look16','sound16','music16']
+ const extra=['angle25','force25','collision25','luigi25','spread25','tempo25','stock25','balls25','multi18','special18','preset18','sharp','fxLevel','musicLevel','max18','rate16','power16','gravity16','clock16','ammo16','level16','look16','sound16','music16']
  let obj=JSON.parse(prefs.extras24||'{}')
  for(let id of extra){let e=$(id);if(!e||obj[id]==null)continue;if(e.type==='checkbox')e.checked=obj[id];else e.value=obj[id];if(['fxLevel','musicLevel','look16','sharp'].includes(id))e.dispatchEvent(new Event('input',{bubbles:true}))}
  let last=me24.prefs

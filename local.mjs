@@ -4,6 +4,7 @@ import http from 'node:http'
 import worker from './dist/server/index.js'
 const db=new DatabaseSync(process.env.DB_PATH||'arcade.sqlite')
 if(!db.prepare("SELECT 1 FROM sqlite_master WHERE name='pilots'").get())db.exec(readFileSync('drizzle/0001.sql','utf8'))
+if(!db.prepare("SELECT 1 FROM sqlite_master WHERE name='identities'").get())db.exec(readFileSync('drizzle/0002.sql','utf8'))
 const DB={prepare(sql){let s=db.prepare(sql);return {bind(...a){return {first:()=>s.get(...a),all:()=>({results:s.all(...a)}),run:()=>({meta:s.run(...a)})}}}}}
 http.createServer(async(req,res)=>{
  try{let body='';req.setEncoding('utf8');for await(let c of req)body+=c
